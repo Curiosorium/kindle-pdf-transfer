@@ -1,40 +1,40 @@
 # Kindle PDF Transfer
 
-A local macOS tool that converts uploaded PDFs into editable LaTeX and reflows the result onto a compact 6-inch Kindle-sized PDF.
+将普通 PDF、扫描版 PDF 转换为可编辑 LaTeX，再重排为适合 6 英寸 Kindle 阅读的 PDF。应用在本机运行，支持 Safari。
 
-**Pipeline:** PDF pages → OCR / vision transcription → editable `.tex` → XeLaTeX → 6-inch PDF.
+**工作流：** PDF 上传 → 逐页视觉 OCR → LaTeX 内容重建 → 人工校对 → XeLaTeX 编译 → Kindle PDF。
 
-## Features
+## 当前功能
 
-- Streamlit web UI that runs locally on your Mac and works in Safari.
-- AI vision OCR through an OpenAI-compatible Chat Completions API. Configure API Base URL, API Key, and vision-capable model in the sidebar.
-- Local OCR fallback with Tesseract; text-based PDFs use their embedded text layer first.
-- Editable LaTeX source between recognition and PDF compilation.
-- Default page size: 90 × 120 mm, configurable for other 6-inch readers.
-- Chinese typesetting through `ctexart`; mathematical packages included.
-- API keys stay in the current app session and are not written to project files.
+- **AI 视觉 OCR**：通过 OpenAI-compatible Chat Completions API 逐页识别中文、英文、数学公式、标题、列表和表格。
+- **API 配置界面**：填写 API Base URL、API Key、Vision Model；密钥只在当前 Streamlit 会话内使用，不写入仓库。
+- **本地模式**：优先读取 PDF 内嵌文本；扫描页可使用 Tesseract OCR。普通文本效果较好，数学公式识别能力有限。
+- **LaTeX 中间稿**：识别后可在网页中编辑完整 LaTeX，再编译 PDF。
+- **插图保留**：AI 识别模式要求模型返回图像区域坐标，程序从原始页面渲染图中裁切插图，并在 LaTeX 对应位置插入。复杂图文混排仍需人工检查。
+- **Kindle 页面**：默认 90 × 135 mm，可在界面调整；默认 9.5 pt 宋体风格、段落缩进、连续重排、页眉细线和小页码。
+- **自动化测试**：GitHub Actions 运行 Python 单元测试。
 
-## Requirements
+## 系统要求
 
-- macOS with Python 3.11 or newer.
-- XeLaTeX (install MacTeX; `xelatex` must be available in Terminal).
-- For local OCR: Tesseract and the language packs you need.
+- macOS，Python 3.11 或更新版本。
+- XeLaTeX。推荐 MacTeX；确保终端能运行 `xelatex`。
+- 本地 OCR 模式需要 Tesseract 及对应语言包。
 
-Install system dependencies with Homebrew:
+如果尚未安装依赖：
 
 ```bash
 brew install --cask mactex-no-gui
 brew install tesseract tesseract-lang
 ```
 
-If MacTeX is already installed, do not reinstall it. Ensure TeX binaries are on PATH:
+如果已经安装 MacTeX，无需重复安装。检查 TeX 路径：
 
 ```bash
 export PATH="/Library/TeX/texbin:$PATH"
 xelatex --version
 ```
 
-## Run on macOS
+## 安装与运行
 
 ```bash
 git clone https://github.com/Curiosorium/kindle-pdf-transfer.git
@@ -46,44 +46,53 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (normally `http://localhost:8501`) in Safari.
+在 Safari 打开 Streamlit 输出的本地地址，通常为 `http://localhost:8501`。
 
-## AI OCR setup
+## AI OCR 配置
 
-Choose **AI 视觉模型** in the sidebar and fill in:
+在侧边栏选择 **AI 视觉模型**：
 
-- **API Base URL**: for example, `https://api.openai.com/v1`; otherwise use the base URL supplied by your provider.
-- **API Key**: your provider key.
-- **Vision Model**: exact model identifier enabled for your account. It must accept image input and support the OpenAI-compatible `/chat/completions` endpoint.
+- **API Base URL**：例如 `https://api.openai.com/v1`，或你的服务商提供的兼容接口地址。
+- **API Key**：服务商密钥。
+- **Vision Model**：支持图像输入、并兼容 OpenAI Chat Completions 图片消息格式的模型 ID。
 
-The app sends each rendered PDF page image to the configured provider. Pages are processed separately to preserve reading order and reduce context overflow. Provider charges and data-handling policies apply. Do not upload confidential documents unless you are comfortable sending page images to that provider.
+程序将每一页渲染为高分辨率图像并单独发送。AI 返回结构化 LaTeX 内容和插图边界框。服务商可能按用量收费，页面图像会发送到你配置的服务商；请勿上传不适合外传的文件。
 
-## Local OCR setup
+## 本地 OCR 配置
 
-Choose **本地 OCR**. Install Tesseract and required language data. The default language is Simplified Chinese + English (`chi_sim+eng`). Change it in the sidebar if needed.
+选择 **本地 OCR**。默认语言为简体中文与英文 `chi_sim+eng`。可以在界面切换语言。
 
-Local OCR works best for ordinary prose. It does not reliably reconstruct mathematical notation, complex tables, or multi-column layouts. For scanned math books, use a vision model and proofread the generated LaTeX.
+本地模式适合文字层完整的 PDF 和普通扫描文字。它无法可靠恢复复杂公式、矩阵、表格结构或图文布局。数学教材建议使用 AI 视觉 OCR。
 
-## Important limitations
+## 版式设计
 
-OCR is not a lossless PDF conversion. Even a strong vision model can confuse minus signs, subscripts, superscripts, matrices, equation numbers, footnotes, and diagrams. The app exposes the complete `.tex` source for correction before compilation.
+输出尺寸默认是 90 × 135 mm，作为 6 英寸屏幕的起始页面规格。不同 Kindle 型号的显示区域略有差异，可在界面调整。
 
-The first version reconstructs reading content and reflows it; it does not promise pixel-identical reproduction of the original page design. Figures and diagrams may need manual insertion or redrawing. AI-generated LaTeX is untrusted source and should be reviewed before compilation.
+排版遵循：
+- 中文正文使用宋体优先，缺少指定字体时沿用 ctex 字体回退。
+- 正文默认 9.5 pt，段落缩进，适度行距。
+- 原 PDF 页只作为 OCR 分批单位，不强制在输出中逐页换页；文字会连续流动重排。
+- 公式使用 LaTeX 数学环境；插图按识别区域裁切并保留。
+- 页眉细线、页码缩小，减少装饰性留白。
 
-The default 90 × 120 mm page is a practical starting point for many 6-inch Kindle screens, not a universal device specification. Adjust dimensions, margins, and font size for your model.
+## 质量边界
 
-## Troubleshooting
+OCR 不是无损转换。模型可能误认负号、上下标、矩阵、公式编号、脚注或图注。复杂插图可能出现裁切偏差。程序保留 LaTeX 中间稿，方便在最终编译前逐项校对。
 
-- **`xelatex: command not found`**: add `/Library/TeX/texbin` to PATH and restart Terminal.
-- **`ctexart.cls not found`**: install a full MacTeX distribution or install the `ctex` package using TeX Live Manager.
-- **Tesseract language error**: run `tesseract --list-langs` and install the missing language data.
-- **AI 400 / unsupported image input**: check that the model supports vision and that the provider implements OpenAI-compatible image messages.
-- **Compile errors**: inspect the error log and correct the editable LaTeX source in the app.
+目前版本以可读、可重排的正文和数学内容为目标，不保证与原 PDF 像素级一致。AI 生成的 LaTeX 会在编译前进行基本危险命令检查，并关闭 shell escape；仍应检查生成内容。
 
-## Development
+## 常见问题
+
+- **找不到 `xelatex`**：确认 `/Library/TeX/texbin` 在 PATH 中，然后重新打开终端。
+- **找不到 `ctexart.cls`**：使用 MacTeX 或通过 TeX Live Manager 安装 `ctex`。
+- **Tesseract 缺少语言**：运行 `tesseract --list-langs` 并安装对应语言包。
+- **AI 接口报错**：确认模型支持图像输入，且服务商兼容 `/chat/completions` 图片消息格式。
+- **PDF 编译失败**：展开编译日志，根据报错修正网页中的 LaTeX 源码。
+
+## 测试
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-License: MIT.
+MIT License.
