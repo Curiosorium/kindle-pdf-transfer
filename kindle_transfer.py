@@ -141,7 +141,7 @@ def compile_tex(tex_source: str) -> tuple[bytes, str]:
     # AI-generated TeX is untrusted input. Disable shell escape and reject file I/O
     # or engine-level commands that could read or write outside the temporary build.
     dangerous = re.search(
-        r"\\\\(?:input|include|openin|openout|read|write|write18|immediate|catcode|csname|directlua|luaexec)\\b",
+        r"\\(?:input|include|openin|openout|read|write|write18|immediate|catcode|csname|directlua|luaexec)\b",
         tex_source,
         flags=re.IGNORECASE,
     )
