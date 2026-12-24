@@ -1,6 +1,6 @@
 import unittest
 
-from kindle_transfer import build_tex_document, validate_pdf
+from kindle_transfer import build_tex_document, compile_tex, validate_pdf
 
 
 class KindleTransferTests(unittest.TestCase):
@@ -10,6 +10,10 @@ class KindleTransferTests(unittest.TestCase):
         self.assertIn(r"paperheight=120mm", tex)
         self.assertIn(r"ctexart", tex)
         self.assertIn(r"Hello $x^2$", tex)
+
+    def test_rejects_unsafe_tex_file_input(self):
+        with self.assertRaises(ValueError):
+            compile_tex(r"\\input{/etc/passwd}")
 
     def test_rejects_non_pdf(self):
         with self.assertRaises(ValueError):
