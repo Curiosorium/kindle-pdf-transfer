@@ -18,6 +18,7 @@ class KindleTransferTests(unittest.TestCase):
         self.assertIn("paperheight=135mm", tex)
         self.assertIn("ctexart", tex)
         self.assertIn(r"\songti", tex)
+        self.assertIn(r"\fontsize{9.5pt}{11.59pt}", tex)
         self.assertIn(r"\fancyhf", tex)
         self.assertIn("第一段。", tex)
 
