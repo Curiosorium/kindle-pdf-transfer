@@ -15,12 +15,12 @@ with st.sidebar:
     api_key = st.text_input("API Key", value=os.getenv("OPENAI_API_KEY", ""), type="password")
     model = st.text_input("Vision Model", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
     language = st.selectbox("本地 OCR 语言", ["chi_sim+eng", "eng", "chi_tra+eng", "jpn+eng"])
-    dpi = st.slider("页面识别清晰度（DPI）", 120, 240, 180, 10)
+    dpi = st.slider("页面识别清晰度（DPI）", 150, 300, 220, 10)
     st.divider()
     st.header("Kindle 页面")
     paper_width = st.number_input("页面宽度（mm）", 70, 110, 90)
-    paper_height = st.number_input("页面高度（mm）", 100, 160, 120)
-    font_size = st.slider("正文字号（pt）", 7.0, 11.0, 9.0, 0.5)
+    paper_height = st.number_input("页面高度（mm）", 110, 160, 135)
+    font_size = st.slider("正文字号（pt）", 8.0, 11.0, 9.5, 0.5)
     margin = st.slider("页边距（mm）", 4, 12, 7)
 
 uploaded = st.file_uploader("上传 PDF", type=["pdf"])
@@ -41,12 +41,12 @@ if uploaded:
             with st.spinner("正在读取 PDF 页面…"):
                 pages = extract_pdf_pages(raw, dpi=dpi)
             progress = st.progress(0, text="准备识别")
-            fragments = process_pages(
+            fragments, figure_assets = process_pages(
                 pages, mode="ai" if mode == "AI 视觉模型" else "local",
                 api_base=api_base, api_key=api_key, model=model, language=language,
                 progress_callback=lambda done, total: progress.progress(done / total, text=f"正在识别第 {done}/{total} 页"),
             )
-            st.session_state["generated_tex"] = build_tex_document(
+            st.session_state["figure_assets"] = figure_assets\n            st.session_state["generated_tex"] = build_tex_document(
                 fragments, paper_width_mm=paper_width, paper_height_mm=paper_height,
                 font_size_pt=font_size, margin_mm=margin,
             )
@@ -67,7 +67,7 @@ if "generated_tex" in st.session_state:
     if compile_clicked:
         try:
             with st.spinner("正在调用 XeLaTeX 编译…"):
-                pdf_bytes, log = compile_tex(edited_tex)
+                pdf_bytes, log = compile_tex(edited_tex, st.session_state.get("figure_assets", {}))
             st.session_state["compiled_pdf"] = pdf_bytes
             st.session_state["compile_log"] = log
             st.success("PDF 编译成功。")
