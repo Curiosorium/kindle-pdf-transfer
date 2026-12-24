@@ -20,11 +20,16 @@
 - XeLaTeX。推荐 MacTeX；确保终端能运行 `xelatex`。
 - 本地 OCR 模式需要 Tesseract 及对应语言包。
 
-如果尚未安装依赖：
+如果尚未安装 MacTeX：
 
 ```bash
 brew install --cask mactex-no-gui
-brew install tesseract tesseract-lang
+```
+
+如果使用 MacTeX Basic，项目启动脚本会检查并尝试安装中文排版所需的 `ctex` 与 `fandol` 包。也可以手动执行：
+
+```bash
+sudo tlmgr install ctex fandol
 ```
 
 如果已经安装 MacTeX，无需重复安装。检查 TeX 路径：
@@ -36,17 +41,23 @@ xelatex --version
 
 ## 安装与运行
 
+首次安装：
+
 ```bash
 git clone https://github.com/Curiosorium/kindle-pdf-transfer.git
 cd kindle-pdf-transfer
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-streamlit run app.py
+bash run.sh
 ```
 
-在 Safari 打开 Streamlit 输出的本地地址，通常为 `http://localhost:8501`。
+以后更新和启动：
+
+```bash
+cd ~/kindle-pdf-transfer
+git pull origin main
+bash run.sh
+```
+
+`run.sh` 会检查 XeLaTeX 和中文宏包、建立 Python 虚拟环境、安装依赖并启动界面。在 Safari 打开 Streamlit 输出的本地地址，通常为 `http://localhost:8501`。
 
 ## AI OCR 配置
 
