@@ -46,7 +46,8 @@ if uploaded:
                 api_base=api_base, api_key=api_key, model=model, language=language,
                 progress_callback=lambda done, total: progress.progress(done / total, text=f"正在识别第 {done}/{total} 页"),
             )
-            st.session_state["figure_assets"] = figure_assets\n            st.session_state["generated_tex"] = build_tex_document(
+            st.session_state["figure_assets"] = figure_assets
+            st.session_state["generated_tex"] = build_tex_document(
                 fragments, paper_width_mm=paper_width, paper_height_mm=paper_height,
                 font_size_pt=font_size, margin_mm=margin,
             )
