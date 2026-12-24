@@ -13,7 +13,7 @@ class KindleTransferTests(unittest.TestCase):
 
     def test_rejects_unsafe_tex_file_input(self):
         with self.assertRaises(ValueError):
-            compile_tex(r"\\input{/etc/passwd}")
+            compile_tex(r"\input{/etc/passwd}")
 
     def test_rejects_non_pdf(self):
         with self.assertRaises(ValueError):
