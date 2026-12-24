@@ -14,11 +14,11 @@ from kindle_transfer import (
 class KindleTransferTests(unittest.TestCase):
     def test_tex_uses_kindle_page_and_chinese_typesetting(self):
         tex = build_tex_document(["第一段。", r"第二段 $x^2$。"], 90, 135, 9.5, 7)
-        self.assertIn(r"paperwidth=90mm", tex)
-        self.assertIn(r"paperheight=135mm", tex)
-        self.assertIn(r"ctexart", tex)
+        self.assertIn("paperwidth=90mm", tex)
+        self.assertIn("paperheight=135mm", tex)
+        self.assertIn("ctexart", tex)
         self.assertIn(r"\songti", tex)
-        self.assertIn(r"\fancyhf, tex)
+        self.assertIn(r"\fancyhf", tex)
         self.assertIn("第一段。", tex)
 
     def test_source_pages_reflow_without_forced_page_breaks(self):
