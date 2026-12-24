@@ -9,50 +9,52 @@
 - **AI 视觉 OCR**：通过 OpenAI-compatible Chat Completions API 逐页识别中文、英文、数学公式、标题、列表和表格。
 - **传统本地 OCR**：优先读取 PDF 内嵌文本；扫描页可使用 Tesseract OCR。普通文本效果较好，数学公式识别能力有限。
 - **LaTeX 中间稿**：识别后可在网页中编辑完整 LaTeX，再编译 PDF。
-- **插图保留**：AI 识别模式要求模型返回图像区域坐标，程序从原始页面渲染图中裁切插图，并在 LaTeX 对应位置插入。复杂图文混排仍需人工检查。
+- **插图保留**：视觉模型返回图像区域坐标后，程序从原始页面渲染图中裁切插图，并在 LaTeX 对应位置插入。复杂图文混排仍需人工检查。
 - **Kindle 页面**：默认 90 × 135 mm，可在界面调整；默认 9.5 pt 宋体风格、段落缩进、连续重排、页眉细线和小页码。
 
-## Native local model development
+## 本地模型开发
 
-The native model stack is being introduced in phases. Phase 01 adds isolated setup and inference adapters for:
+本项目正在分阶段建立不依赖 Ollama 和云端 API 的本地识别系统。
 
-- **Surya 2.5** — document OCR, layout, reading order and table recognition.
-- **UniMERNet Small** — formula image to LaTeX recognition.
+Phase 01 引入两个独立的开源模型：
 
-No Ollama, hosted API, API key or paid inference service is required. Model weights are downloaded once and stored locally; do not commit them to Git.
+- **Surya 2.5**：整页 OCR、版面结构、阅读顺序和表格识别。
+- **UniMERNet Small**：数学公式图片转 LaTeX。
 
-See [Phase 01 setup and validation guide](docs/LOCAL_MODEL_PHASE_01.md).
+模型权重首次下载后保存在本地；完成缓存后可以离线推理。模型代码、权重和数据集许可证需分别遵守，权重不提交到 Git。
 
-**Important:** Phase 01 is a standalone model bring-up. It does not yet replace the existing Streamlit OCR flow or automatically connect Surya equation blocks to UniMERNet. That integration is Phase 02, after local runtime validation on the target Mac.
+请阅读：[Phase 01 本地模型安装与验证指南](docs/LOCAL_MODEL_PHASE_01.md)。
 
-## System requirements
+**当前阶段边界：** Phase 01 只负责模型环境建立和独立推理验证，尚未替换 Streamlit 主程序中的 OCR 流程，也尚未把 Surya 公式区域自动传给 UniMERNet。完成目标 Mac 上的运行验证后，再进入 Phase 02 集成。
 
-- macOS on Apple Silicon (the current development target is M4 with 32 GB unified memory).
-- Python 3.11+ for the main application.
-- Dedicated model environments are created separately by the Phase 01 setup script.
-- XeLaTeX for PDF generation.
-- Homebrew and Git for local model setup.
+## 系统要求
 
-If TeX is not installed:
+- macOS Apple Silicon；当前开发目标为 M4 / 32GB 统一内存。
+- 主应用使用 Python 3.11 或更新版本。
+- 本地模型使用独立 Python 3.11 环境，避免依赖冲突。
+- XeLaTeX 用于生成 PDF。
+- Homebrew、Git 用于安装本地模型依赖。
+
+如果尚未安装 MacTeX：
 
 ```bash
 brew install --cask mactex-no-gui
 ```
 
-For MacTeX Basic, install the Chinese typesetting packages if they are missing:
+如果使用 MacTeX Basic，缺少中文宏包时执行：
 
 ```bash
 sudo tlmgr install ctex fandol
 ```
 
-Check:
+检查 TeX：
 
 ```bash
 export PATH="/Library/TeX/texbin:$PATH"
 xelatex --version
 ```
 
-## Install and run the application
+## 安装与运行主应用
 
 ```bash
 git clone https://github.com/Curiosorium/kindle-pdf-transfer.git
@@ -60,38 +62,38 @@ cd kindle-pdf-transfer
 bash run.sh
 ```
 
-Open the Streamlit local address in Safari, usually `http://localhost:8501`.
+在 Safari 打开 Streamlit 显示的本地地址，通常为 `http://localhost:8501`。
 
-## Existing OCR modes
+## 现有识别模式
 
-### API vision OCR
+### API 视觉 OCR
 
-Configure the API Base URL, API Key and a vision-capable model. Page images are sent to the provider configured by the user; providers may charge for usage.
+在侧边栏填写 API Base URL、API Key 和支持图像输入的模型 ID。页面图像会发送到所配置的服务商，服务商可能按用量收费。
 
-### Traditional local OCR
+### 传统本地 OCR
 
-Select the local OCR option. Scanned pages require Tesseract and the corresponding language packs. This mode is useful for ordinary text but cannot reliably reconstruct complex mathematical notation, matrices or page layout.
+选择本地 OCR。扫描页需要 Tesseract 及对应语言包。此模式适合普通文本，但无法可靠恢复复杂数学公式、矩阵和页面结构。
 
-## Kindle page layout
+## Kindle 页面排版
 
-Output defaults to 90 × 135 mm as a starting point for a 6-inch reading screen. The UI allows the page size to be adjusted.
+默认输出尺寸为 90 × 135 mm，作为 6 英寸屏幕的起始页面规格，可在界面调整。
 
-- Chinese body text uses a Song-style font where available.
-- Default body size is 9.5 pt.
-- Source PDF pages are processing units, not forced output page breaks.
-- Formula content uses LaTeX math environments.
-- Figures are cropped and inserted at their detected positions when the recognition path provides figure coordinates.
+- 中文正文优先使用宋体。
+- 正文默认 9.5 pt。
+- 原 PDF 页仅作为处理单位，不强制在输出中逐页换页。
+- 公式使用 LaTeX 数学环境。
+- 识别路径提供图像坐标时，插图按识别区域裁切并保留。
 
-## Quality boundary
+## 质量边界
 
-OCR is not lossless. Minus signs, subscripts, superscripts, matrices, equation numbers, footnotes and captions can be misrecognized. Always inspect the editable LaTeX before relying on the generated PDF.
+OCR 不是无损转换。负号、上下标、矩阵、公式编号、脚注和图注都可能被误识别。请在下载最终 PDF 前检查可编辑的 LaTeX 中间稿。
 
-## Tests
+## 测试
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## License
+## 许可证
 
-See [LICENSE](LICENSE).
+请参阅 [LICENSE](LICENSE)。
