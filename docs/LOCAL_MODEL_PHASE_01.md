@@ -1,63 +1,68 @@
-# Phase 01 — Native local OCR models
+# Phase 01：本地 OCR 模型部署与验证
 
-Target: Apple Silicon Mac M4, 32 GB unified memory.
+目标设备：Apple Silicon Mac M4，32GB 统一内存。
 
-This phase installs and validates two independent open-weight models:
+本阶段部署两个独立的开源模型：
 
-- **Surya 2.5** for page OCR, layout, reading order and table HTML.
-- **UniMERNet Small** for formula-image → LaTeX recognition.
+- **Surya 2.5**：整页 OCR、版面分析、阅读顺序和表格识别。
+- **UniMERNet Small**：数学公式图片转 LaTeX。
 
-No Ollama, hosted API, API key or paid inference endpoint is required.
+不需要 Ollama、云端 API、API Key 或付费推理服务。
 
-## Why two environments?
+## 为什么使用两个环境？
 
-Surya and UniMERNet have different dependency stacks. Keep them isolated from the Streamlit application and from each other:
+Surya 与 UniMERNet 的依赖栈不同，必须隔离安装，避免影响 Streamlit 主应用：
 
-- `.venvs/surya`: Surya 2.5 client and CLI.
-- `.venvs/unimernet`: official UniMERNet code and PyTorch formula inference.
-- `third_party/UniMERNet`: upstream source checkout.
-- `models_local/unimernet_small`: downloaded model checkpoint (not committed to Git).
+- `.venvs/surya`：Surya 2.5 客户端与命令行工具。
+- `.venvs/unimernet`：UniMERNet 官方代码与 PyTorch 公式识别。
+- `third_party/UniMERNet`：上游代码仓库。
+- `models_local/unimernet_small`：下载的模型权重，不提交到 Git。
 
-Surya 2.5 on Apple Silicon currently supports llama.cpp and an experimental MLX backend. Phase 01 defaults to llama.cpp because the upstream project documents it as a tested Apple Silicon path. MLX can be evaluated separately after the baseline works.
+Surya 2.5 在 Apple Silicon 上支持 llama.cpp，并提供实验性的 MLX 后端。本阶段先采用上游文档明确记录的 llama.cpp 路线；MLX 留待基准运行成功后再单独比较。
 
-## Install
+## 安装
 
-From the repository root:
+在项目根目录运行：
 
 ```bash
 bash scripts/setup_local_models.sh
 ```
 
-The script asks before downloading model code and weights. It installs Homebrew `llama.cpp`, clones UniMERNet, downloads the Small checkpoint, and creates isolated environments.
+脚本会在下载前询问确认，然后安装 Homebrew `llama.cpp`、克隆 UniMERNet 源码、下载 Small 权重并建立独立环境。
 
-Surya weights are fetched by the upstream CLI on its first inference. Keep the Mac connected to the internet for this first model download. Once the model and all dependencies are cached, inference can run offline.
+模型环境使用 Python 3.11。如果系统中没有 `python3.11`，请先安装 Python 3.11，或通过 `PYTHON_BIN` 指定其可执行文件：
 
-## Preflight
+```bash
+PYTHON_BIN=/absolute/path/to/python3.11 bash scripts/setup_local_models.sh
+```
+
+Surya 权重会在第一次推理时由上游工具下载。首次运行需要联网；权重和依赖缓存完成后，推理可以离线运行。
+
+## 环境检查
 
 ```bash
 .venvs/surya/bin/python scripts/check_local_models.py
 ```
 
-This check reports architecture, MPS availability, CLI availability, source checkout and checkpoint presence. It does not download or load weights.
+检查脚本会报告架构、Surya CLI、llama.cpp、UniMERNet 源码、权重文件和 UniMERNet 环境中的 MPS 状态。它不会下载权重、启动推理服务或修改文件。
 
-## Surya single-page test
+## Surya 单页测试
 
-Prepare a PNG or JPEG page image, then run:
+准备一张 PNG 或 JPEG 页面图像：
 
 ```bash
-SURYA_INFERENCE_BACKEND=llamacpp \
 .venvs/surya/bin/python scripts/run_surya_page.py \
   /absolute/path/to/page.png \
   --output ./artifacts/surya_page.json
 ```
 
-The script uses Surya's documented `surya_ocr INPUT --stdout` interface and saves the structured JSON. The first run downloads model weights and starts the local llama.cpp inference backend. Do not interpret its published H100 throughput as an M4 speed estimate.
+脚本使用 Surya 官方文档中的 `surya_ocr INPUT --stdout` 接口，并将结构化 JSON 保存到指定位置。第一次推理会下载权重并启动本地 llama.cpp 后端。
 
-## UniMERNet formula batch test
+## UniMERNet 公式批量测试
 
-The official UniMERNet inference code uses its own repository config and checkpoint layout. The adapter in `scripts/unimernet_batch.py` follows the upstream `demo.py` model-loading path and adds MPS device selection.
+UniMERNet 适配器遵循上游 `demo.py` 的模型加载方式，并在 Apple Silicon 上优先选择 MPS；不可用时回退 CPU。
 
-Put cropped formula images in a directory, then run:
+将公式图片放入一个目录，然后执行：
 
 ```bash
 .venvs/unimernet/bin/python scripts/unimernet_batch.py \
@@ -65,17 +70,23 @@ Put cropped formula images in a directory, then run:
   --output ./artifacts/unimernet_predictions.json
 ```
 
-The adapter expects the official Small checkpoint file `models_local/unimernet_small/unimernet_small.pth`. Verify the downloaded repository contains this file before running.
+适配器默认寻找：
 
-## Important compatibility note
+`models_local/unimernet_small/unimernet_small.pth`
 
-The upstream demo config defaults to CUDA. The adapter overrides the device to MPS when available and disables distributed execution. This is an integration adaptation, not proof that every UniMERNet training or inference operator is MPS-compatible. If a runtime operator is unsupported, capture the exact error and test CPU fallback before changing model code.
+运行前请确认下载的模型仓库确实包含此文件。
 
-## What Phase 01 does not do
+## 兼容性说明
 
-- It does not yet connect Surya's equation-region blocks to UniMERNet automatically.
-- It does not yet replace the existing OCR path in the Streamlit application.
-- It does not fine-tune either model.
-- It does not claim an accuracy improvement before a local benchmark is run.
+UniMERNet 上游 demo 配置默认使用 CUDA。适配器会在 MPS 可用时选择 MPS，并关闭分布式执行。这是针对本项目的适配，不能据此断言 UniMERNet 的所有算子都支持 MPS。如果运行时遇到不支持的算子，请保留完整错误信息，并先尝试 CPU 回退，不要直接修改模型权重或训练代码。
 
-Those are Phase 02–05 tasks. Keep model weights, original PDFs and personal training data out of Git.
+Surya 的 MLX 后端仍是实验性选项，因此不作为第一轮默认方案。
+
+## 本阶段尚未实现的内容
+
+- 尚未把 Surya 的公式区域自动裁切并传递给 UniMERNet。
+- 尚未替换 Streamlit 主程序的现有 OCR 流程。
+- 尚未对任何模型进行微调。
+- 尚未在目标 Mac 上完成运行时间、内存峰值和识别准确率测试。
+
+这些属于后续 Phase 02–05。请勿将模型权重、原始教材 PDF 或个人训练数据提交到 Git。
