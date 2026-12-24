@@ -5,9 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+
+def resolve_surya_cli() -> str | None:
+    # Prefer the CLI installed beside the Python interpreter used to run this script.
+    sibling = Path(sys.executable).resolve().parent / "surya_ocr"
+    return str(sibling) if sibling.is_file() else shutil.which("surya_ocr")
 
 
 def main() -> int:
@@ -20,10 +27,11 @@ def main() -> int:
 
     if not args.image.is_file():
         parser.error(f"Image not found: {args.image}")
-    if not shutil_which("surya_ocr"):
+    cli = resolve_surya_cli()
+    if not cli:
         parser.error("surya_ocr not found. Run scripts/setup_local_models.sh first.")
 
-    command = ["surya_ocr", str(args.image), "--stdout"]
+    command = [cli, str(args.image), "--stdout"]
     if args.keep_server:
         command.append("--keep_server")
     env = os.environ.copy()
@@ -48,11 +56,6 @@ def main() -> int:
     args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved Surya result: {args.output}")
     return 0
-
-
-def shutil_which(name: str) -> str | None:
-    import shutil
-    return shutil.which(name)
 
 
 if __name__ == "__main__":
