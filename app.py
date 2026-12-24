@@ -7,14 +7,26 @@ from kindle_transfer import build_tex_document, compile_tex, extract_pdf_pages, 
 st.set_page_config(page_title="Kindle PDF Transfer", page_icon="📖", layout="wide")
 st.title("Kindle PDF Transfer")
 st.caption("PDF → OCR → editable LaTeX → 6-inch Kindle PDF")
+
 with st.sidebar:
     st.header("识别设置")
-    mode = st.radio("识别方式", ["AI 视觉模型", "本地 OCR"])
-    st.caption("AI 模式适合扫描页、数学公式和复杂版面；本地模式无需 API，但公式识别能力有限。")
-    api_base = st.text_input("API Base URL", value=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
-    api_key = st.text_input("API Key", value=os.getenv("OPENAI_API_KEY", ""), type="password")
-    model = st.text_input("Vision Model", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
-    language = st.selectbox("本地 OCR 语言", ["chi_sim+eng", "eng", "chi_tra+eng", "jpn+eng"])
+    mode = st.radio("识别方式", ["本地视觉模型（推荐）", "API 视觉模型", "传统本地 OCR"])
+    st.caption("本地视觉模型通过 Ollama 在本机运行，不需要 API Key；传统 OCR 仅适合普通文字。")
+
+    if mode == "本地视觉模型（推荐）":
+        api_base = st.text_input("本地模型地址", value=os.getenv("OLLAMA_OPENAI_BASE_URL", "http://localhost:11434/v1"))
+        model = st.text_input("本地视觉模型", value=os.getenv("OLLAMA_VISION_MODEL", "qwen2.5vl:3b"))
+        api_key = "ollama"
+        st.caption("请先安装并启动 Ollama，再下载支持图片输入的视觉模型。模型名称必须与 ollama list 显示的名称一致。")
+        st.code("ollama pull qwen2.5vl:3b", language="bash")
+    elif mode == "API 视觉模型":
+        api_base = st.text_input("API Base URL", value=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
+        api_key = st.text_input("API Key", value=os.getenv("OPENAI_API_KEY", ""), type="password")
+        model = st.text_input("Vision Model", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
+    else:
+        api_base, api_key, model = "", "", ""
+
+    language = st.selectbox("传统 OCR 语言", ["chi_sim+eng", "eng", "chi_tra+eng", "jpn+eng"])
     dpi = st.slider("页面识别清晰度（DPI）", 150, 300, 220, 10)
     st.divider()
     st.header("Kindle 页面")
@@ -35,15 +47,20 @@ if uploaded:
         st.stop()
     if page_count > 500:
         st.warning("文件超过 500 页。建议先拆分，以免单次处理耗时过长。")
-    if mode == "AI 视觉模型" and not api_key.strip():
-        st.info("填写 API Key 后即可使用 AI 视觉识别。密钥只在本次运行的内存中使用，不会写入仓库或输出文件。")
-    if st.button("开始识别并生成 LaTeX", type="primary", disabled=(page_count > 500 or (mode == "AI 视觉模型" and not api_key.strip()))):
+    if mode == "API 视觉模型" and not api_key.strip():
+        st.info("填写 API Key 后即可使用 API 视觉识别。")
+    if st.button(
+        "开始识别并生成 LaTeX",
+        type="primary",
+        disabled=(page_count > 500 or (mode == "API 视觉模型" and not api_key.strip())),
+    ):
         try:
             with st.spinner("正在读取 PDF 页面…"):
                 pages = extract_pdf_pages(raw, dpi=dpi)
             progress = st.progress(0, text="准备识别")
+            recognition_mode = "local" if mode == "传统本地 OCR" else "ai"
             fragments, figure_assets = process_pages(
-                pages, mode="ai" if mode == "AI 视觉模型" else "local",
+                pages, mode=recognition_mode,
                 api_base=api_base, api_key=api_key, model=model, language=language,
                 progress_callback=lambda done, total: progress.progress(done / total, text=f"正在识别第 {done}/{total} 页"),
             )
