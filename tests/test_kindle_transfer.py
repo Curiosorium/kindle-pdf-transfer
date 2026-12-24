@@ -18,7 +18,7 @@ class KindleTransferTests(unittest.TestCase):
         self.assertIn(r"paperheight=135mm", tex)
         self.assertIn(r"ctexart", tex)
         self.assertIn(r"\songti", tex)
-        self.assertIn(r"\fancyhead", tex)
+        self.assertIn(r"\fancyhf, tex)
         self.assertIn("第一段。", tex)
 
     def test_source_pages_reflow_without_forced_page_breaks(self):
