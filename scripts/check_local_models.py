@@ -2,60 +2,57 @@
 """Read-only preflight for the native OCR stack on Apple Silicon."""
 from __future__ import annotations
 
-import importlib.util
 import platform
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SURYA_PY = ROOT / ".venvs" / "surya" / "bin" / "python"
+UNIMER_PY = ROOT / ".venvs" / "unimernet" / "bin" / "python"
+SURYA_CLI = ROOT / ".venvs" / "surya" / "bin" / "surya_ocr"
 
 
-def check_command(name: str) -> str | None:
-    path = shutil.which(name)
-    return path
+def run_check(command: list[str]) -> tuple[bool, str]:
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        output = (result.stdout or result.stderr).strip()
+        return result.returncode == 0, output
+    except Exception as exc:
+        return False, str(exc)
 
 
 def main() -> int:
     print("Kindle PDF Transfer · local OCR preflight")
-    print(f"Python: {sys.version.split()[0]} ({sys.executable})")
     print(f"Platform: {platform.platform()}")
     print(f"Architecture: {platform.machine()}")
     if platform.machine() != "arm64":
         print("WARNING: this setup guide is optimized for Apple Silicon (arm64).")
 
-    print("\n[Surya]")
-    surya = check_command("surya_ocr")
-    llama = check_command("llama-server")
-    print(f"surya_ocr: {surya or 'NOT FOUND'}")
-    print(f"llama-server: {llama or 'NOT FOUND'}")
-    if surya:
-        try:
-            result = subprocess.run([surya, "--version"], capture_output=True, text=True, timeout=20)
-            print((result.stdout or result.stderr).strip() or f"exit={result.returncode}")
-        except Exception as exc:
-            print(f"Version check failed: {exc}")
+    print("\n[Surya environment]")
+    print(f"Python environment: {'OK' if SURYA_PY.exists() else 'MISSING'} ({SURYA_PY})")
+    print(f"surya_ocr CLI: {'OK' if SURYA_CLI.exists() else 'MISSING'} ({SURYA_CLI})")
+    print(f"llama-server: {__import__('shutil').which('llama-server') or 'NOT FOUND'}")
+    if SURYA_CLI.exists():
+        ok, output = run_check([str(SURYA_CLI), "--version"])
+        print(f"CLI version: {output or ('OK' if ok else 'FAILED')}")
 
-    print("\n[UniMERNet]")
-    repo = Path(__file__).resolve().parents[1] / "third_party" / "UniMERNet"
-    model = Path(__file__).resolve().parents[1] / "models_local" / "unimernet_small"
-    print(f"Source checkout: {'OK' if (repo / 'demo.py').exists() else 'MISSING'} ({repo})")
-    print(f"Small checkpoint: {'OK' if (model / 'unimernet_small.pth').exists() else 'MISSING'} ({model})")
+    print("\n[UniMERNet environment]")
+    source = ROOT / "third_party" / "UniMERNet"
+    checkpoint = ROOT / "models_local" / "unimernet_small" / "unimernet_small.pth"
+    print(f"Source checkout: {'OK' if (source / 'demo.py').exists() else 'MISSING'}")
+    print(f"Small checkpoint: {'OK' if checkpoint.is_file() else 'MISSING'}")
+    print(f"Python environment: {'OK' if UNIMER_PY.exists() else 'MISSING'}")
+    if UNIMER_PY.exists():
+        ok, output = run_check([
+            str(UNIMER_PY), "-c",
+            "import torch; print('torch='+torch.__version__); "
+            "print('mps_built='+str(torch.backends.mps.is_built())); "
+            "print('mps_available='+str(torch.backends.mps.is_available()))"
+        ])
+        print(output or ("PyTorch check OK" if ok else "PyTorch check FAILED"))
 
-    try:
-        import torch
-        print(f"PyTorch: {torch.__version__}")
-        print(f"MPS available: {torch.backends.mps.is_available()}")
-        print(f"MPS built: {torch.backends.mps.is_built()}")
-    except Exception as exc:
-        print(f"PyTorch import failed: {exc}")
-
-    print("\n[Optional dependencies]")
-    for module in ("surya", "unimernet", "fitz", "PIL"):
-        print(f"{module}: {'installed' if importlib.util.find_spec(module) else 'not installed in this interpreter'}")
-
-    print("\nThis check does not download weights or start model servers.")
+    print("\nThis check does not download weights, start inference servers, or modify files.")
     return 0
 
 
