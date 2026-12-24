@@ -1,0 +1,83 @@
+from __future__ import annotations
+import os
+from pathlib import Path
+import streamlit as st
+from kindle_transfer import build_tex_document, compile_tex, extract_pdf_pages, process_pages, validate_pdf
+
+st.set_page_config(page_title="Kindle PDF Transfer", page_icon="📖", layout="wide")
+st.title("Kindle PDF Transfer")
+st.caption("PDF → OCR → editable LaTeX → 6-inch Kindle PDF")
+with st.sidebar:
+    st.header("识别设置")
+    mode = st.radio("识别方式", ["AI 视觉模型", "本地 OCR"])
+    st.caption("AI 模式适合扫描页、数学公式和复杂版面；本地模式无需 API，但公式识别能力有限。")
+    api_base = st.text_input("API Base URL", value=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"))
+    api_key = st.text_input("API Key", value=os.getenv("OPENAI_API_KEY", ""), type="password")
+    model = st.text_input("Vision Model", value=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"))
+    language = st.selectbox("本地 OCR 语言", ["chi_sim+eng", "eng", "chi_tra+eng", "jpn+eng"])
+    dpi = st.slider("页面识别清晰度（DPI）", 120, 240, 180, 10)
+    st.divider()
+    st.header("Kindle 页面")
+    paper_width = st.number_input("页面宽度（mm）", 70, 110, 90)
+    paper_height = st.number_input("页面高度（mm）", 100, 160, 120)
+    font_size = st.slider("正文字号（pt）", 7.0, 11.0, 9.0, 0.5)
+    margin = st.slider("页边距（mm）", 4, 12, 7)
+
+uploaded = st.file_uploader("上传 PDF", type=["pdf"])
+if uploaded:
+    raw = uploaded.getvalue()
+    try:
+        page_count = validate_pdf(raw)
+        st.success(f"已载入：{uploaded.name} · {page_count} 页")
+    except Exception as exc:
+        st.error(f"无法读取 PDF：{exc}")
+        st.stop()
+    if page_count > 500:
+        st.warning("文件超过 500 页。建议先拆分，以免单次处理耗时过长。")
+    if mode == "AI 视觉模型" and not api_key.strip():
+        st.info("填写 API Key 后即可使用 AI 视觉识别。密钥只在本次运行的内存中使用，不会写入仓库或输出文件。")
+    if st.button("开始识别并生成 LaTeX", type="primary", disabled=(page_count > 500 or (mode == "AI 视觉模型" and not api_key.strip()))):
+        try:
+            with st.spinner("正在读取 PDF 页面…"):
+                pages = extract_pdf_pages(raw, dpi=dpi)
+            progress = st.progress(0, text="准备识别")
+            fragments = process_pages(
+                pages, mode="ai" if mode == "AI 视觉模型" else "local",
+                api_base=api_base, api_key=api_key, model=model, language=language,
+                progress_callback=lambda done, total: progress.progress(done / total, text=f"正在识别第 {done}/{total} 页"),
+            )
+            st.session_state["generated_tex"] = build_tex_document(
+                fragments, paper_width_mm=paper_width, paper_height_mm=paper_height,
+                font_size_pt=font_size, margin_mm=margin,
+            )
+            st.session_state["source_name"] = Path(uploaded.name).stem
+            st.success("识别完成。请检查并编辑下面的 LaTeX，再编译 PDF。")
+        except Exception as exc:
+            st.error(f"处理失败：{exc}")
+            st.exception(exc)
+
+if "generated_tex" in st.session_state:
+    st.subheader("LaTeX 源码（可编辑）")
+    edited_tex = st.text_area("检查 OCR 结果，修正公式、段落或标题后再编译", value=st.session_state["generated_tex"], height=420, key="tex_editor")
+    col1, col2 = st.columns([1, 3])
+    with col1:
+        compile_clicked = st.button("编译 Kindle PDF", type="primary")
+    with col2:
+        st.download_button("下载 .tex 源码", data=edited_tex.encode("utf-8"), file_name=f"{st.session_state['source_name']}_kindle.tex", mime="text/x-tex")
+    if compile_clicked:
+        try:
+            with st.spinner("正在调用 XeLaTeX 编译…"):
+                pdf_bytes, log = compile_tex(edited_tex)
+            st.session_state["compiled_pdf"] = pdf_bytes
+            st.session_state["compile_log"] = log
+            st.success("PDF 编译成功。")
+        except Exception as exc:
+            st.error(f"编译失败：{exc}")
+            st.code(str(exc), language="text")
+if "compiled_pdf" in st.session_state:
+    st.subheader("生成结果")
+    st.download_button("下载 6 英寸 Kindle PDF", data=st.session_state["compiled_pdf"], file_name=f"{st.session_state.get('source_name', 'document')}_kindle_6inch.pdf", mime="application/pdf", type="primary")
+    with st.expander("查看编译日志"):
+        st.text(st.session_state.get("compile_log", ""))
+st.divider()
+st.caption("OCR 与版面重建不是无损转换。请重点校对数学公式、上下标、表格、脚注和图注。")
