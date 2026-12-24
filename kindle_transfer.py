@@ -229,8 +229,7 @@ def build_tex_document(
 left={margin_mm}mm,right={margin_mm}mm,top=9mm,bottom=8mm,headheight=3mm,headsep=3mm]{{geometry}}
 \usepackage{{amsmath,amssymb,mathtools,graphicx,booktabs,array,longtable,microtype,enumitem,fancyhdr,hyperref,fontspec}}
 \usepackage{{xeCJK}}
-\IfFontExistsTF{{Songti SC}}{{\setCJKmainfont[AutoFakeBold=2.2]{{Songti SC}}}}{{}}
-\IfFontExistsTF{{STSong}}{{\setCJKmainfont[AutoFakeBold=2.2]{{STSong}}}}{{}}
+\IfFontExistsTF{{Songti SC}}{{\setCJKmainfont[AutoFakeBold=2.2]{{Songti SC}}}}{{\IfFontExistsTF{{STSong}}{{\setCJKmainfont[AutoFakeBold=2.2]{{STSong}}}}{{}}}}
 \hypersetup{{hidelinks}}
 \setlength{{\parindent}}{{2em}}
 \setlength{{\parskip}}{{0.32em}}
