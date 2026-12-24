@@ -231,7 +231,7 @@ left={margin_mm}mm,right={margin_mm}mm,top=9mm,bottom=8mm,headheight=3mm,headsep
 \usepackage{{xeCJK}}
 \IfFontExistsTF{{Songti SC}}{{\setCJKmainfont[AutoFakeBold=2.2]{{Songti SC}}}}{{\IfFontExistsTF{{STSong}}{{\setCJKmainfont[AutoFakeBold=2.2]{{STSong}}}}{{}}}}
 \hypersetup{{hidelinks}}
-\\AtBeginDocument{{\\fontsize{{{font_size_pt}pt}}{{{font_size_pt * 1.22:.2f}pt}}\\selectfont}}
+\AtBeginDocument{{\fontsize{{{font_size_pt}pt}}{{{font_size_pt * 1.22:.2f}pt}}\selectfont}}
 \setlength{{\parindent}}{{2em}}
 \setlength{{\parskip}}{{0.32em}}
 \linespread{{1.22}}
