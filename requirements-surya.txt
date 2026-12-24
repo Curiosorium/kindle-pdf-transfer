@@ -1,0 +1,2 @@
+# Dedicated Surya 2.5 inference environment; do not merge into the main app venv.
+surya-ocr==0.24.1
