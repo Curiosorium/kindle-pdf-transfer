@@ -138,6 +138,16 @@ left={margin_mm}mm,right={margin_mm}mm,top={margin_mm}mm,bottom={margin_mm}mm]{{
 
 
 def compile_tex(tex_source: str) -> tuple[bytes, str]:
+    # AI-generated TeX is untrusted input. Disable shell escape and reject file I/O
+    # or engine-level commands that could read or write outside the temporary build.
+    dangerous = re.search(
+        r"\\\\(?:input|include|openin|openout|read|write|write18|immediate|catcode|csname|directlua|luaexec)\\b",
+        tex_source,
+        flags=re.IGNORECASE,
+    )
+    if dangerous:
+        raise ValueError(f"检测到不允许的 LaTeX 命令：{dangerous.group(0)}")
+
     with tempfile.TemporaryDirectory(prefix="kindle-pdf-transfer-") as tmp:
         work = Path(tmp)
         (work / "book.tex").write_text(tex_source, encoding="utf-8")
