@@ -22,6 +22,7 @@ with st.sidebar:
     paper_height = st.number_input("页面高度（mm）", 110, 160, 135)
     font_size = st.slider("正文字号（pt）", 8.0, 11.0, 9.5, 0.5)
     margin = st.slider("页边距（mm）", 4, 12, 7)
+    auto_compile = st.checkbox("识别完成后自动编译 PDF", value=True)
 
 uploaded = st.file_uploader("上传 PDF", type=["pdf"])
 if uploaded:
@@ -52,7 +53,17 @@ if uploaded:
                 font_size_pt=font_size, margin_mm=margin,
             )
             st.session_state["source_name"] = Path(uploaded.name).stem
-            st.success("识别完成。请检查并编辑下面的 LaTeX，再编译 PDF。")
+            if auto_compile:
+                with st.spinner("正在自动编译 Kindle PDF…"):
+                    pdf_bytes, log = compile_tex(
+                        st.session_state["generated_tex"],
+                        st.session_state.get("figure_assets", {}),
+                    )
+                st.session_state["compiled_pdf"] = pdf_bytes
+                st.session_state["compile_log"] = log
+                st.success("识别与 PDF 编译完成。你可以下载 PDF，也可以先修改 LaTeX 再重新编译。")
+            else:
+                st.success("识别完成。请检查并编辑下面的 LaTeX，再编译 PDF。")
         except Exception as exc:
             st.error(f"处理失败：{exc}")
             st.exception(exc)
