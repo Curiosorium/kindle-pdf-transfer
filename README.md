@@ -108,3 +108,15 @@ OCR is not lossless. Minus signs, subscripts, superscripts, matrices, equation n
 The upstream MinerU source is governed by its own MinerU license, based on Apache-2.0 with additional terms. Keep the full upstream checkout and notices intact. Review those terms before redistributing a bundled application or providing an online service based on MinerU.
 
 See [LICENSE](LICENSE).
+
+
+## Markdown → EPUB → AZW3/MOBI
+
+MinerU Markdown can now be converted to EPUB with Pandoc, then passed to your existing EPUB → AZW3/MOBI tool:
+
+```bash
+brew install pandoc
+python scripts/markdown_to_epub.py "/path/to/book.md"
+```
+
+EPUB 3 is the default. If the downstream Kindle converter is incompatible, use `--epub-version 2`. The converter packages relative images and creates a table of contents. See [the complete guide](docs/MARKDOWN_TO_EPUB.md) for metadata, math, CSS, and troubleshooting.
