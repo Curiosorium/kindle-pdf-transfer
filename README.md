@@ -133,4 +133,4 @@ brew install pandoc pango
 python scripts/markdown_to_kindle_pdf.py "/path/to/book.md"
 ```
 
-The default page is 90 × 135 mm. Pandoc creates HTML with MathML; MathJax converts each formula to standalone SVG; WeasyPrint paginates the result into PDF. Text remains selectable while formulas are vector graphics. See [the full guide](docs/MARKDOWN_TO_KINDLE_PDF.md) for installation, options, and limitations.
+The default page is 90 × 135 mm with narrow 3.5 mm horizontal and 4.5 mm vertical margins. Pandoc creates HTML with MathML; MathJax converts each formula to standalone SVG; WeasyPrint paginates the result into PDF. Text remains selectable while formulas are vector graphics. See [the full guide](docs/MARKDOWN_TO_KINDLE_PDF.md) for installation, options, and limitations.
