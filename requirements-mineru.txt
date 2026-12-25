@@ -1,0 +1,3 @@
+# MinerU is installed from its official tagged source by scripts/setup_mineru.sh.
+# Keep it isolated from the Streamlit app environment.
+# Upstream tag: mineru-4.5.1-released
