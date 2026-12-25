@@ -31,12 +31,6 @@ def main() -> int:
         help="Local parse tier (default: basic)",
     )
     parser.add_argument(
-        "--wait",
-        type=int,
-        default=300,
-        help="Maximum seconds to wait for local parsing to finish (default: 300)",
-    )
-    parser.add_argument(
         "--model-source",
         choices=("auto", "huggingface", "modelscope", "local"),
         default=None,
@@ -48,15 +42,12 @@ def main() -> int:
         parser.error(f"PDF not found: {args.pdf}")
     if not MINERU_BIN.is_file():
         parser.error("MinerU is not installed. Run: bash scripts/setup_mineru.sh")
-    if args.wait < 1:
-        parser.error("--wait must be a positive number")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     command = [
         str(MINERU_BIN), "parse", str(args.pdf.resolve()),
         "--pages", args.pages,
         "--tier", args.tier,
-        "--wait", str(args.wait),
         "--output", str(args.output.resolve()),
         "--force",
         "--verbose",
@@ -68,7 +59,8 @@ def main() -> int:
         env["MINERU_MODEL_SOURCE"] = args.model_source
 
     print("Running MinerU through its local CLI; no remote service is requested.", flush=True)
-    print(f"Pages: {args.pages} | tier: {args.tier} | wait: {args.wait}s", flush=True)
+    print(f"Pages: {args.pages} | tier: {args.tier}", flush=True)
+    print("Command:", " ".join(command), flush=True)
     completed = subprocess.run(command, cwd=ROOT, env=env)
     if completed.returncode:
         print(f"MinerU exited with status {completed.returncode}.", file=sys.stderr)
