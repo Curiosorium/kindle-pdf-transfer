@@ -21,9 +21,10 @@ process.stdin.on('end', () => {
     const output = items.map(item => {
       const node = document.convert(item.mathml, { display: Boolean(item.display) });
       const html = adaptor.outerHTML(node);
-      const match = html.match(/<svg[\\s\\S]*?<\\/svg>/);
-      if (!match) throw new Error('MathJax did not return SVG markup');
-      return match[0];
+      const start = html.indexOf('<svg');
+      const end = html.indexOf('</svg>', start);
+      if (start < 0 || end < 0) throw new Error('MathJax did not return SVG markup');
+      return html.slice(start, end + '</svg>'.length);
     });
     process.stdout.write(JSON.stringify(output));
   } catch (error) {
