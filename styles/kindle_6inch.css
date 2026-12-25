@@ -1,0 +1,5 @@
+/* Optional user overrides for the 90 × 135 mm Kindle PDF profile. */
+@page { size: 90mm 135mm; }
+body { hyphens: auto; }
+h1, h2, h3 { widows: 2; orphans: 2; }
+.mathjax-svg { max-width: 100%; }
