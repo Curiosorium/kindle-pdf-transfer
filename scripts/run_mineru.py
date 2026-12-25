@@ -15,7 +15,7 @@ MINERU_BIN = ROOT / ".venvs" / "mineru" / "bin" / "mineru-kit"
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Parse a PDF locally with MinerU and export structured Markdown."
+        description="Parse every page of a PDF locally with MinerU and export Markdown."
     )
     parser.add_argument("pdf", type=Path, help="Input PDF")
     parser.add_argument("-o", "--output", type=Path, required=True, help="Output Markdown path")
@@ -41,14 +41,19 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     command = [
         str(MINERU_BIN), "parse", str(args.pdf.resolve()),
-        "-o", str(args.output.resolve()), "--tier", args.tier,
+        "--pages", "all",
+        "-o", str(args.output.resolve()),
+        "--tier", args.tier,
+        "--force",
     ]
-    if args.model_source:
-        command.extend(["--source", args.model_source])
 
     env = os.environ.copy()
     env.setdefault("MINERU_TELEMETRY_DISABLED", "1")
+    if args.model_source:
+        env["MINERU_MODEL_SOURCE"] = args.model_source
+
     print("Running local MinerU; input PDF is processed on this Mac.", flush=True)
+    print("All PDF pages are selected.", flush=True)
     print("Command:", " ".join(command), flush=True)
     completed = subprocess.run(command, cwd=ROOT, env=env)
     if completed.returncode:
