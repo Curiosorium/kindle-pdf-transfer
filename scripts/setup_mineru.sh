@@ -9,7 +9,7 @@ if [[ "$(uname -s)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
   exit 1
 fi
 
-PYTHON_BIN="\${PYTHON_BIN:-}"
+PYTHON_BIN="${PYTHON_BIN:-}"
 if [[ -z "$PYTHON_BIN" ]]; then
   for candidate in python3.12 python3.13 python3.11 python3.14; do
     if command -v "$candidate" >/dev/null 2>&1; then
