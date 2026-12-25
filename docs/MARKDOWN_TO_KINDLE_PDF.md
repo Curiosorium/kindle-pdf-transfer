@@ -35,7 +35,7 @@ Optional controls:
 
 ```bash
 python scripts/markdown_to_kindle_pdf.py book.md \
-  --width-mm 90 --height-mm 135 --margin-x-mm 3.5 --margin-y-mm 4.5 --font-size 9 \
+  --width-mm 90 --height-mm 135 --margin-x-mm 3.5 --margin-y-mm 4.5 --font-size 10.5 \
   --title "Topology" --toc-depth 3
 ```
 
@@ -49,4 +49,4 @@ The first version targets Pandoc's standard dollar-delimited TeX math and MathML
 
 ## Page profile
 
-Default physical page size is 90 × 135 mm (3:4 portrait), with 3.5 mm left/right margins, 4.5 mm top/bottom margins, and 9 pt body text. This is a starting profile, not a claim that every Kindle firmware displays the PDF edge-to-edge; verify on the actual device.
+Default physical page size is 90 × 135 mm (3:4 portrait), with 3.5 mm left/right margins, 4.5 mm top/bottom margins, and 10.5 pt body text. This is a starting profile, not a claim that every Kindle firmware displays the PDF edge-to-edge; verify on the actual device.
