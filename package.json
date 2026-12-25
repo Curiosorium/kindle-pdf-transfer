@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "MathML to standalone SVG rendering for Kindle PDF output",
+  "dependencies": {
+    "mathjax-full": "3.2.2"
+  }
+}
