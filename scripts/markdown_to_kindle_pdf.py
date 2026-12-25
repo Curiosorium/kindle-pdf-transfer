@@ -69,8 +69,8 @@ def convert_mathml_to_svg(soup: BeautifulSoup, *, node: str = "node",
 
 
 def render_markdown_to_pdf(source: Path, output: Path, *, page_width_mm: float = 90,
-                           page_height_mm: float = 135, margin_mm: float = 7,
-                           font_size_pt: float = 9.0, language: str = "zh-CN",
+                           page_height_mm: float = 135, margin_x_mm: float = 3.5,
+                           margin_y_mm: float = 4.5, font_size_pt: float = 9.0, language: str = "zh-CN",
                            title: str | None = None, toc_depth: int = 3,
                            css_path: Path | None = None) -> tuple[int, int]:
     source = source.expanduser().resolve()
@@ -83,8 +83,8 @@ def render_markdown_to_pdf(source: Path, output: Path, *, page_width_mm: float =
         raise ValueError("输出 PDF 不能覆盖输入 Markdown。")
     if not 60 <= page_width_mm <= 120 or not 100 <= page_height_mm <= 180:
         raise ValueError("页面尺寸超出允许范围。")
-    if not 2 <= margin_mm <= 20:
-        raise ValueError("页边距必须在 2–20 mm 之间。")
+    if not 1 <= margin_x_mm <= 12 or not 1 <= margin_y_mm <= 15:
+        raise ValueError("左右边距必须在 1–12 mm 之间，上下边距必须在 1–15 mm 之间。")
     if not 6 <= font_size_pt <= 14:
         raise ValueError("正文字号必须在 6–14 pt 之间。")
 
@@ -105,9 +105,9 @@ def render_markdown_to_pdf(source: Path, output: Path, *, page_width_mm: float =
             soup.html.insert(0, head)
         style = soup.new_tag("style")
         style.string = f"""
-@page {{ size: {page_width_mm}mm {page_height_mm}mm; margin: {margin_mm}mm; }}
-html {{ font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif; }}
-body {{ font-size: {font_size_pt}pt; line-height: 1.42; color: #111; overflow-wrap: anywhere; }}
+@page {{ size: {page_width_mm}mm {page_height_mm}mm; margin: {margin_y_mm}mm {margin_x_mm}mm; }}
+html {{ font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif; margin: 0 !important; padding: 0 !important; }}
+body {{ max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: {font_size_pt}pt; line-height: 1.35; color: #111; overflow-wrap: anywhere; }}
 p {{ margin: 0 0 0.55em; text-align: justify; }}
 h1, h2, h3, h4 {{ line-height: 1.2; break-after: avoid; }}
 h1 {{ font-size: 1.45em; }} h2 {{ font-size: 1.25em; }} h3 {{ font-size: 1.1em; }}
@@ -144,7 +144,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("-o", "--output", type=Path)
     parser.add_argument("--width-mm", type=float, default=90)
     parser.add_argument("--height-mm", type=float, default=135)
-    parser.add_argument("--margin-mm", type=float, default=7)
+    parser.add_argument("--margin-x-mm", type=float, default=3.5, help="左右页边距，默认 3.5 mm")
+    parser.add_argument("--margin-y-mm", type=float, default=4.5, help="上下页边距，默认 4.5 mm")
     parser.add_argument("--font-size", type=float, default=9.0)
     parser.add_argument("--language", default="zh-CN")
     parser.add_argument("--title")
@@ -156,7 +157,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         math_count, size = render_markdown_to_pdf(
             source, output, page_width_mm=args.width_mm, page_height_mm=args.height_mm,
-            margin_mm=args.margin_mm, font_size_pt=args.font_size, language=args.language,
+            margin_x_mm=args.margin_x_mm, margin_y_mm=args.margin_y_mm,
+            font_size_pt=args.font_size, language=args.language,
             title=args.title, toc_depth=args.toc_depth, css_path=args.css,
         )
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
