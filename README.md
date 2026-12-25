@@ -120,3 +120,17 @@ python scripts/markdown_to_epub.py "/path/to/book.md"
 ```
 
 EPUB 3 is the default. If the downstream Kindle converter is incompatible, use `--epub-version 2`. The converter packages relative images and creates a table of contents. See [the complete guide](docs/MARKDOWN_TO_EPUB.md) for metadata, math, CSS, and troubleshooting.
+
+
+## Markdown → 6-inch Kindle PDF (direct)
+
+Markdown can also be rendered directly to a fixed-size PDF without passing through EPUB:
+
+```bash
+npm install
+python -m pip install -r requirements.txt
+brew install pandoc pango
+python scripts/markdown_to_kindle_pdf.py "/path/to/book.md"
+```
+
+The default page is 90 × 135 mm. Pandoc creates HTML with MathML; MathJax converts each formula to standalone SVG; WeasyPrint paginates the result into PDF. Text remains selectable while formulas are vector graphics. See [the full guide](docs/MARKDOWN_TO_KINDLE_PDF.md) for installation, options, and limitations.
