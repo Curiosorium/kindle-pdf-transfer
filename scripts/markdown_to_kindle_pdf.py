@@ -70,7 +70,7 @@ def convert_mathml_to_svg(soup: BeautifulSoup, *, node: str = "node",
 
 def render_markdown_to_pdf(source: Path, output: Path, *, page_width_mm: float = 90,
                            page_height_mm: float = 135, margin_x_mm: float = 3.5,
-                           margin_y_mm: float = 4.5, font_size_pt: float = 9.0, language: str = "zh-CN",
+                           margin_y_mm: float = 4.5, font_size_pt: float = 10.5, language: str = "zh-CN",
                            title: str | None = None, toc_depth: int = 3,
                            css_path: Path | None = None) -> tuple[int, int]:
     source = source.expanduser().resolve()
@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height-mm", type=float, default=135)
     parser.add_argument("--margin-x-mm", type=float, default=3.5, help="左右页边距，默认 3.5 mm")
     parser.add_argument("--margin-y-mm", type=float, default=4.5, help="上下页边距，默认 4.5 mm")
-    parser.add_argument("--font-size", type=float, default=9.0)
+    parser.add_argument("--font-size", type=float, default=10.5, help="正文字号，默认 10.5 pt")
     parser.add_argument("--language", default="zh-CN")
     parser.add_argument("--title")
     parser.add_argument("--toc-depth", type=int, choices=range(1, 7), default=3)
